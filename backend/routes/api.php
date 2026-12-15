@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ItemController;
 use Illuminate\Support\Facades\Route;
 
-// Public Authentication Route
+// Public Health & Authentication Routes
+Route::get('/health', HealthController::class);
 Route::post('/login', [AuthController::class, 'login']);
 
 // Protected Routes (Sanctum)

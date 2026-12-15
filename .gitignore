@@ -20,6 +20,9 @@ backend/bootstrap/cache/*.php
 # Environment files
 .env
 .env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 # SQLite DB file (persisted via volume)
 backend/database/*.sqlite
 # IDE settings
