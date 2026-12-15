@@ -6,9 +6,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-uts_db}
       POSTGRES_USER: ${DB_USERNAME:-uts_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-    ports:
-      - "5433:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
@@ -27,8 +25,6 @@ services:
     image: redis:7.4-alpine
     container_name: uts-redis
     restart: unless-stopped
-    ports:
-      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -50,7 +46,7 @@ services:
     environment:
       APP_NAME: "UTS PL 541304"
       APP_ENV: local
-      APP_KEY: ${APP_KEY}
+      APP_KEY: ${APP_KEY:?APP_KEY must be set in .env}
       APP_DEBUG: "false"
       APP_URL: http://localhost:8000
       LOG_CHANNEL: stdout
@@ -60,7 +56,7 @@ services:
       DB_PORT: 5432
       DB_DATABASE: ${DB_DATABASE:-uts_db}
       DB_USERNAME: ${DB_USERNAME:-uts_user}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
       CACHE_STORE: redis
       REDIS_CLIENT: phpredis
       REDIS_HOST: redis
@@ -68,7 +64,7 @@ services:
       SESSION_DRIVER: file
       SANCTUM_STATEFUL_DOMAINS: localhost:8080,127.0.0.1:8080
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -93,12 +89,12 @@ services:
     container_name: uts-frontend
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/ || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -118,7 +114,7 @@ services:
       - "--storage.tsdb.path=/prometheus"
       - "--web.enable-lifecycle"
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
@@ -135,11 +131,11 @@ services:
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-danny_admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-DannyGrafana2026!Secure}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_BASIC_ENABLED: "true"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
@@ -157,8 +153,6 @@ services:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     container_name: uts-cadvisor
     restart: unless-stopped
-    ports:
-      - "8081:8080"
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -174,8 +168,6 @@ services:
     image: prom/node-exporter:v1.9.0
     container_name: uts-node-exporter
     restart: unless-stopped
-    ports:
-      - "9100:9100"
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro

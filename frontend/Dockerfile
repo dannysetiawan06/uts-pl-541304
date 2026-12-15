@@ -1,38 +1,22 @@
-# ==============================================================================
-# Dockerfile: Vue.js 3 SPA Multi-Stage Build (Production Ready)
-# Stage 1: Node.js Builder
-# Stage 2: Nginx Lightweight Web Server (node_modules completely excluded)
-# ==============================================================================
-
-# Stage 1: Build SPA assets
-FROM node:20-alpine AS builder
+# Stage 1: Build SPA assets (pinned Node 20 Alpine)
+FROM node:20.19.0-alpine AS builder
 
 WORKDIR /app
 
-# Layer Caching: Copy package definitions first
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Install Node dependencies
-RUN npm install
-
-# Copy frontend source code
 COPY . .
-
-# Build production bundle to /app/dist
 RUN npm run build
 
-# Stage 2: Production Web Server
-FROM nginx:alpine AS runner
+# Stage 2: Hardened Unprivileged Nginx Runtime (non-root user 'nginx', port 8080)
+FROM nginxinc/nginx-unprivileged:1.27.4-alpine AS runner
 
-# Clean default Nginx html content
-RUN rm -rf /usr/share/nginx/html/*
+COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
+COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy compiled production artifacts only (NO node_modules!)
-COPY --from=builder /app/dist /usr/share/nginx/html
+USER nginx
 
-# Copy custom SPA Nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
