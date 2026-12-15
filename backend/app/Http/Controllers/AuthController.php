@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -19,12 +19,24 @@ class AuthController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            Log::warning('auth_login_failed', [
+                'actor' => 'unauthenticated_client',
+                'action' => 'user_login',
+                'reason' => 'invalid_credentials',
+            ]);
+
             return response()->json([
                 'message' => 'Invalid credentials.',
             ], 401);
         }
 
         $token = $user->createToken('auth-token')->plainTextToken;
+
+        Log::info('auth_login_succeeded', [
+            'actor_user_id' => $user->id,
+            'action' => 'user_login',
+            'reason' => 'credentials_verified',
+        ]);
 
         return response()->json([
             'message' => 'Login successful',
@@ -43,6 +55,12 @@ class AuthController extends Controller
         if ($user && $user->currentAccessToken()) {
             $user->currentAccessToken()->delete();
         }
+
+        Log::info('auth_logout', [
+            'actor_user_id' => $user?->id ?? 'unknown',
+            'action' => 'user_logout',
+            'reason' => 'token_revoked',
+        ]);
 
         return response()->json([
             'message' => 'Successfully logged out',

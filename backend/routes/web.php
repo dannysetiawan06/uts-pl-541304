@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return response()->json([
-        'message' => 'UTS PL 541304 Backend API',
+        'app' => 'UTS PL 541304 API',
         'status' => 'running',
-        'server' => $_SERVER['SERVER_SOFTWARE'] ?? 'FrankenPHP'
     ]);
 });
+
+Route::get('/health', HealthController::class);
