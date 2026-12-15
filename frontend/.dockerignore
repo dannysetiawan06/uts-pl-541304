@@ -1,4 +1,12 @@
-node_modules/
-dist/
+.git
+.gitignore
 .env
-.git/
+.env.*
+!.env.example
+node_modules
+dist
+tests
+*.test.js
+*.spec.js
+*.md
+.DS_Store
