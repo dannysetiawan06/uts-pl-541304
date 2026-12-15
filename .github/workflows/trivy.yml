@@ -1,0 +1,53 @@
+name: Trivy Security Scan
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  trivy-scan:
+    name: Trivy Vulnerability & Misconfiguration Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend & frontend images
+        run: |
+          docker build -t uts-backend:scan ./backend
+          docker build -t uts-frontend:scan ./frontend
+
+      - name: Run Trivy scan on backend image (CRITICAL, HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: uts-backend:scan
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Run Trivy scan on frontend image (CRITICAL, HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: uts-frontend:scan
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Run Trivy config & secret scan on repository
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
