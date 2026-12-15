@@ -1,39 +1,31 @@
-﻿# Environment files
-.env
-.env.backup
-.env.production
-*.env
-
-# Dependencies
+﻿# Composer vendor
+/vendor/
+# Node modules
 node_modules/
-vendor/
-
-# Build outputs
-frontend/dist/
-dist/
-
-# IDE & OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Laravel
 backend/storage/*.key
-backend/storage/logs/
+# Laravel storage files
+/storage/*.key
+/storage/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+
+backend/storage/logs/*
 backend/storage/framework/cache/*
 backend/storage/framework/sessions/*
 backend/storage/framework/views/*
-backend/bootstrap/cache/*
-!backend/storage/framework/cache/.gitignore
-!backend/storage/framework/sessions/.gitignore
-!backend/storage/framework/views/.gitignore
-!backend/bootstrap/cache/.gitignore
-phpunit.result.cache
+backend/bootstrap/cache/*.php
 
-# Docker
-*.local
-
-*.sqlite
-*.sqlite-journal
-uts_db
+# Environment files
+.env
+.env.*
+# SQLite DB file (persisted via volume)
+backend/database/*.sqlite
+# IDE settings
+/.idea/
+/.vscode/
+# macOS
+.DS_Store
+# Windows
+Thumbs.db
