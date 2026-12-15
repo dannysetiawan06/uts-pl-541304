@@ -30,6 +30,56 @@ const activeItem = ref({
 const isDeleteModalOpen = ref(false);
 const itemToDelete = ref(null);
 
+// Stock Adjustment Modal (Tugas 8)
+const isAdjustModalOpen = ref(false);
+const adjustTargetItem = ref(null);
+const adjustDelta = ref(1);
+const adjustReason = ref('');
+const adjustError = ref('');
+const adjustHistory = ref([]);
+const adjustSubmitting = ref(false);
+
+const openAdjustModal = async (item) => {
+  adjustTargetItem.value = item;
+  adjustDelta.value = 1;
+  adjustReason.value = '';
+  adjustError.value = '';
+  adjustHistory.value = [];
+  isAdjustModalOpen.value = true;
+  try {
+    const res = await apiClient.get(`/items/${item.id}/adjustments`);
+    adjustHistory.value = res.data.data || [];
+  } catch (err) {
+    adjustError.value = err.response?.data?.message || 'Gagal memuat riwayat penyesuaian stok.';
+  }
+};
+
+const submitAdjustment = async () => {
+  if (!adjustTargetItem.value) return;
+  adjustSubmitting.value = true;
+  adjustError.value = '';
+  try {
+    await apiClient.post(`/items/${adjustTargetItem.value.id}/adjustments`, {
+      delta: Number(adjustDelta.value),
+      reason: adjustReason.value || null,
+    });
+    successAlert.value = `Stok "${adjustTargetItem.value.name}" berhasil disesuaikan (${adjustDelta.value > 0 ? '+' : ''}${adjustDelta.value}).`;
+    await fetchItems();
+    const updated = items.value.find((i) => i.id === adjustTargetItem.value.id);
+    if (updated) adjustTargetItem.value = updated;
+    const histRes = await apiClient.get(`/items/${adjustTargetItem.value.id}/adjustments`);
+    adjustHistory.value = histRes.data.data || [];
+    adjustReason.value = '';
+  } catch (err) {
+    const errs = err.response?.data?.errors;
+    adjustError.value = errs
+      ? Object.values(errs).flat().join(' ')
+      : err.response?.data?.message || 'Gagal menyimpan penyesuaian stok.';
+  } finally {
+    adjustSubmitting.value = false;
+  }
+};
+
 const fetchItems = async () => {
   loading.value = true;
   errorAlert.value = '';
@@ -264,6 +314,9 @@ const handleLogout = async () => {
                 </td>
                 <td class="text-right">
                   <div class="action-buttons">
+                    <button @click="openAdjustModal(item)" class="btn-action edit" title="Adjust Stok">
+                      ± Stok
+                    </button>
                     <button @click="openEditModal(item)" class="btn-action edit" title="Edit">
                       âœï¸ Edit
                     </button>
@@ -371,6 +424,59 @@ const handleLogout = async () => {
           <button type="button" @click="handleDelete" class="btn-danger">
             Hapus Sekarang
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Stock Adjustment (Tugas 8) -->
+    <div v-if="isAdjustModalOpen" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Penyesuaian Stok — {{ adjustTargetItem?.name }}</h3>
+          <button @click="isAdjustModalOpen = false" class="btn-close">&times;</button>
+        </div>
+        <form @submit.prevent="submitAdjustment" class="modal-form">
+          <p>Stok saat ini: <strong>{{ adjustTargetItem?.stock }} Unit</strong></p>
+          <div v-if="adjustError" class="alert danger">{{ adjustError }}</div>
+          <div class="form-group">
+            <label for="adj-delta">Selisih Stok (+ tambah / - kurang) *</label>
+            <input id="adj-delta" v-model.number="adjustDelta" type="number" required />
+          </div>
+          <div class="form-group">
+            <label for="adj-reason">Alasan (wajib min. 10 karakter jika pengurangan &gt;50%)</label>
+            <input
+              id="adj-reason"
+              v-model="adjustReason"
+              type="text"
+              placeholder="Contoh: Restock pengadaan atau distribusi lab"
+            />
+          </div>
+          <div class="modal-footer">
+            <button type="button" @click="isAdjustModalOpen = false" class="btn-cancel">Tutup</button>
+            <button type="submit" class="btn-submit" :disabled="adjustSubmitting">
+              {{ adjustSubmitting ? 'Menyimpan...' : 'Simpan Penyesuaian' }}
+            </button>
+          </div>
+        </form>
+        <div style="padding: 0 24px 20px;">
+          <h4 style="margin: 12px 0 8px;">Riwayat Penyesuaian Terbaru</h4>
+          <p v-if="adjustHistory.length === 0" class="text-muted">Belum ada riwayat penyesuaian.</p>
+          <table v-else class="data-table">
+            <thead>
+              <tr>
+                <th>Delta</th>
+                <th>Sebelum &rarr; Sesudah</th>
+                <th>Alasan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="h in adjustHistory" :key="h.id">
+                <td><strong>{{ h.delta > 0 ? '+' + h.delta : h.delta }}</strong></td>
+                <td>{{ h.stock_before }} &rarr; {{ h.stock_after }}</td>
+                <td>{{ h.reason || '-' }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
