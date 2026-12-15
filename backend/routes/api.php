@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\StockAdjustmentController;
 use Illuminate\Support\Facades\Route;
 
 // Public Health & Authentication Routes
@@ -16,4 +17,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Resource CRUD for Items
     Route::apiResource('items', ItemController::class);
+    Route::get('items/{id}/adjustments', [StockAdjustmentController::class, 'index']);
+    Route::post('items/{id}/adjustments', [StockAdjustmentController::class, 'store']);
 });
