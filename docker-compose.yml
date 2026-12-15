@@ -1,38 +1,114 @@
-version: "3.9"
-
 services:
-  # Backend (Laravel + FrankenPHP) using SQLite persisted via a volume
+  db:
+    image: postgres:16.8-alpine
+    container_name: uts-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-uts_db}
+      POSTGRES_USER: ${DB_USERNAME:-uts_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-uts_user} -d ${DB_DATABASE:-uts_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: uts-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   backend:
     build:
       context: ./backend
     image: uts-backend
     container_name: uts-backend
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      APP_NAME: "UTS PL 541304"
+      APP_ENV: local
+      APP_KEY: ${APP_KEY:-base64:dGVzdGtleWZvcnV0c3BsNTQxMzA0ZGFubnlzZXRpYXdhbg==}
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      LOG_CHANNEL: stdout
+      LOG_LEVEL: info
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-uts_db}
+      DB_USERNAME: ${DB_USERNAME:-uts_user}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
+      CACHE_STORE: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SESSION_DRIVER: file
+      SANCTUM_STATEFUL_DOMAINS: localhost:8080,127.0.0.1:8080
     ports:
       - "8000:8000"
-    volumes:
-      - backend-data:/var/www/html/database   # persist SQLite file
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Frontend (Vue 3 + Nginx)
   frontend:
     build:
       context: ./frontend
     image: uts-frontend
     container_name: uts-frontend
     restart: unless-stopped
-    env_file:
-      - .env
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
-  backend-data:
+  pg-data:
     driver: local
-
-networks:
-  default:
-    driver: bridge
