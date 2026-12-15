@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: UTS-PL-541304 Stock Adjustment API
+  version: 1.0.0
+  description: Kontrak API fitur Stock Adjustment Log untuk aplikasi inventaris UTS.
+servers:
+  - url: http://localhost:8000/api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    StockAdjustmentRequest:
+      type: object
+      required: [delta]
+      properties:
+        delta:
+          type: integer
+          description: Selisih perubahan stok (bukan 0; positif untuk tambah, negatif untuk kurang).
+          example: -3
+        reason:
+          type: string
+          nullable: true
+          maxLength: 255
+          description: Wajib diisi minimal 10 karakter jika pengurangan melebihi 50% stok saat ini.
+          example: Pengiriman barang ke laboratorium jaringan gedung utara
+    StockAdjustment:
+      type: object
+      properties:
+        id:
+          type: integer
+        item_id:
+          type: integer
+        user_id:
+          type: integer
+        delta:
+          type: integer
+        stock_before:
+          type: integer
+        stock_after:
+          type: integer
+        reason:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+paths:
+  /items/{id}/adjustments:
+    get:
+      summary: Ambil riwayat penyesuaian stok untuk satu item
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Daftar riwayat penyesuaian berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StockAdjustment"
+        "401":
+          description: Unauthenticated (token tidak valid atau tidak disertakan)
+        "404":
+          description: Item tidak ditemukan
+    post:
+      summary: Catat penyesuaian stok baru secara atomik
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentRequest"
+      responses:
+        "201":
+          description: Penyesuaian stok berhasil disimpan dan stok item diperbarui
+        "401":
+          description: Unauthenticated
+        "404":
+          description: Item tidak ditemukan
+        "422":
+          description: Validasi gagal (delta 0, stok akan negatif, atau pengurangan >50% tanpa alasan >=10 karakter)
