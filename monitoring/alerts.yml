@@ -1,0 +1,13 @@
+groups:
+  - name: uts-pl-541304-alerts
+    rules:
+      - alert: ServiceTargetDown
+        expr: up == 0
+        for: 15s
+        labels:
+          severity: critical
+          project: uts-pl-541304
+        annotations:
+          summary: "Layanan {{ $labels.job }} ({{ $labels.instance }}) tidak dapat dijangkau (DOWN)"
+          description: "Target scrape {{ $labels.job }} pada instance {{ $labels.instance }} berstatus DOWN selama lebih dari 15 detik."
+          first_action: "1) Jalankan 'docker compose ps' untuk memeriksa status container; 2) Periksa 50 baris terakhir 'docker compose logs <service>'; 3) Pastikan resource host tidak penuh lalu jalankan 'docker compose up -d <service>'."
