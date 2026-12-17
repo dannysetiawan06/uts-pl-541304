@@ -458,8 +458,8 @@ const handleLogout = async () => {
             </button>
           </div>
         </form>
-        <div style="padding: 0 24px 20px;">
-          <h4 style="margin: 12px 0 8px;">Riwayat Penyesuaian Terbaru</h4>
+        <div class="adjustment-history">
+          <h4>Riwayat Penyesuaian Terbaru</h4>
           <p v-if="adjustHistory.length === 0" class="text-muted">Belum ada riwayat penyesuaian.</p>
           <table v-else class="data-table">
             <thead>
@@ -487,6 +487,14 @@ const handleLogout = async () => {
 .dashboard-layout {
   min-height: 100vh;
   background-color: #f8fafc;
+}
+
+.adjustment-history {
+  padding: 0 24px 20px;
+}
+
+.adjustment-history h4 {
+  margin: 12px 0 8px;
 }
 
 .navbar {

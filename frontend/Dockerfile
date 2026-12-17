@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Hardened Unprivileged Nginx Runtime (non-root user 'nginx', port 8080)
-FROM nginxinc/nginx-unprivileged:1.27.4-alpine AS runner
+FROM nginx/nginx-unprivileged:1.30.9-alpine3.24 AS runner
 
 COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
